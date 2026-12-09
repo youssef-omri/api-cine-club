@@ -185,3 +185,27 @@ test('POST /api/register creates a user, returns 201 with token, and rejects dup
         ->assertJsonValidationErrors(['email'])
         ->assertJsonPath('errors.email.0', 'Cette adresse e-mail est déjà utilisée.');
 });
+
+test('GET /api/tags and GET /api/tags/{tag} return tags with screenings_count and 404 for missing tag', function (): void {
+    $user = User::factory()->create();
+    $genre = Genre::factory()->create();
+    $tag = Tag::factory()->create(['name' => '4K Restoration', 'slug' => '4k-restoration']);
+
+    $screenings = Screening::factory()->count(2)->for($user)->for($genre)->create();
+    $screenings->each(fn (Screening $screening) => $screening->tags()->attach($tag->id));
+
+    $this->getJson('/api/tags')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.slug', '4k-restoration')
+        ->assertJsonPath('data.0.screenings_count', 2);
+
+    $this->getJson("/api/tags/{$tag->id}")
+        ->assertOk()
+        ->assertJsonPath('data.id', $tag->id)
+        ->assertJsonPath('data.slug', '4k-restoration')
+        ->assertJsonPath('data.screenings_count', 2);
+
+    $this->getJson('/api/tags/999999')
+        ->assertNotFound();
+});

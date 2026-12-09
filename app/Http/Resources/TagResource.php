@@ -22,6 +22,7 @@ class TagResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'slug' => $this->slug,
+            'screenings_count' => $this->whenCounted('screenings'),
         ];
     }
 }
