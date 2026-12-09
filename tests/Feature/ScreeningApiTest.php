@@ -209,3 +209,29 @@ test('GET /api/tags and GET /api/tags/{tag} return tags with screenings_count an
     $this->getJson('/api/tags/999999')
         ->assertNotFound();
 });
+
+test('GET /api/screenings filters by tag slug independently and combined with genre slug', function (): void {
+    $user = User::factory()->create();
+    $sciFi = Genre::factory()->create(['name' => 'Sci-Fi', 'slug' => 'sci-fi']);
+    $drama = Genre::factory()->create(['name' => 'Drama', 'slug' => 'drama']);
+    $restoration = Tag::factory()->create(['name' => '4K Restoration', 'slug' => '4k-restoration']);
+    $lateNight = Tag::factory()->create(['name' => 'Late Night', 'slug' => 'late-night']);
+
+    $s1 = Screening::factory()->for($user)->for($sciFi)->create();
+    $s1->tags()->attach($restoration->id);
+
+    $s2 = Screening::factory()->for($user)->for($drama)->create();
+    $s2->tags()->attach($restoration->id);
+
+    $s3 = Screening::factory()->for($user)->for($sciFi)->create();
+    $s3->tags()->attach($lateNight->id);
+
+    $this->getJson('/api/screenings?tag=4k-restoration')
+        ->assertOk()
+        ->assertJsonCount(2, 'data');
+
+    $this->getJson('/api/screenings?genre=sci-fi&tag=4k-restoration')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $s1->id);
+});

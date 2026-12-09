@@ -28,6 +28,47 @@
   ],
   "item": [
     {
+      "name": "Register",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Charlie\",\n  \"email\": \"charlie@cineclub.test\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/register",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "register"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
       "name": "Login (Alice)",
       "event": [
         {
@@ -142,6 +183,39 @@
       "response": []
     },
     {
+      "name": "Filter Screenings by Tag",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/screenings?tag=4k-restoration",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "screenings"
+          ],
+          "query": [
+            {
+              "key": "tag",
+              "value": "4k-restoration"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
       "name": "Show Screening",
       "request": {
         "auth": {
@@ -219,6 +293,61 @@
             "api",
             "genres",
             "sci-fi"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "List Tags",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/tags",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "tags"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Show Tag",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/tags/1",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "tags",
+            "1"
           ]
         }
       },

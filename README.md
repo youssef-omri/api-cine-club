@@ -56,15 +56,18 @@ Les comptes suivants sont créés automatiquement par le seeder (`DatabaseSeeder
 
 | Méthode | URI | Accès | Codes HTTP | Description |
 | :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/register` | Public | `201`, `422` | Inscrit un nouveau membre et génère un jeton Sanctum |
 | `POST` | `/api/login` | Public | `201`, `422` | Authentifie un membre et génère un jeton Sanctum |
 | `POST` | `/api/logout` | Jeton Bearer (`auth:sanctum`) | `204`, `401` | Révoque le jeton d'accès courant |
-| `GET` | `/api/screenings` | Public | `200` | Liste paginée (10/page) des séances, filtrable via `?genre=<slug>` |
+| `GET` | `/api/screenings` | Public | `200` | Liste paginée (10/page) des séances, filtrable via `?genre=<slug>` et `?tag=<slug>` |
 | `GET` | `/api/screenings/{screening}` | Public | `200`, `404` | Détail d'une séance avec organisateur, genre et étiquettes |
 | `POST` | `/api/screenings` | Jeton Bearer (`auth:sanctum`) | `201`, `401`, `422` | Crée une nouvelle séance rattachée à l'utilisateur connecté |
 | `PUT` | `/api/screenings/{screening}` | Jeton Bearer + `ScreeningPolicy::update` | `200`, `401`, `403`, `404`, `422` | Met à jour une séance existante (propriétaire uniquement) |
 | `DELETE` | `/api/screenings/{screening}` | Jeton Bearer + `ScreeningPolicy::delete` | `204`, `401`, `403`, `404` | Supprime une séance (propriétaire uniquement) |
 | `GET` | `/api/genres` | Public | `200` | Liste des genres avec le compteur `screenings_count` |
 | `GET` | `/api/genres/{genre}` | Public | `200`, `404` | Détail d'un genre (identifié par son `slug`) avec `screenings_count` et ses séances |
+| `GET` | `/api/tags` | Public | `200` | Liste des étiquettes avec le compteur `screenings_count` |
+| `GET` | `/api/tags/{tag}` | Public | `200`, `404` | Détail d'une étiquette avec le compteur `screenings_count` |
 
 ## Authentification par jeton
 
@@ -108,3 +111,9 @@ Toutes les erreurs sur les routes `/api/*` sont retournées au format JSON :
 
 3. **Quelle requête de votre API produirait un problème N+1 sans `with()`, et comment l'avez-vous évité ?**
    Lors de l'appel à `GET /api/screenings`, `ScreeningResource` sérialise pour chaque séance ses relations `user`, `genre` et `tags`. Sans chargement anticipé (*eager loading*), Laravel exécuterait trois requêtes SQL supplémentaires par séance affichée (soit un problème N+1 dès que plusieurs séances sont retournées). Ce problème a été évité en appelant `Screening::query()->with(['user', 'genre', 'tags'])` dans `ScreeningController::index()`, et garanti en développement et en test grâce à `Model::preventLazyLoading(! app()->isProduction())` dans `AppServiceProvider`.
+
+## Fonctionnalités bonus
+
+1. **Inscription d'un membre (`POST /api/register`)** : valide `name`, `email` (unique) et `password` (`min:8` + `confirmed`) via `RegisterRequest` avec messages en français, crée l'utilisateur avec mot de passe haché (`Hash::make`) et renvoie `201` avec un jeton Sanctum et les informations du profil.
+2. **Endpoints en lecture seule pour les étiquettes (`GET /api/tags`, `GET /api/tags/{tag}`)** : exposés via `TagController` et `TagResource` avec le compteur `screenings_count` (`withCount('screenings')` / `loadCount('screenings')`).
+3. **Second filtre par étiquette (`?tag=<slug>` sur `GET /api/screenings`)** : permet de filtrer les séances selon le slug exact d'une étiquette (`whereHas('tags', ...)`), seul ou combiné avec `?genre=<slug>`.

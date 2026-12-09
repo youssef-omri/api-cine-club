@@ -31,6 +31,13 @@ class ScreeningController extends Controller
             );
         }
 
+        if ($request->filled('tag')) {
+            $query->whereHas(
+                'tags',
+                fn (Builder $q): Builder => $q->where('slug', $request->query('tag')),
+            );
+        }
+
         return ScreeningResource::collection($query->latest()->paginate(10));
     }
 
