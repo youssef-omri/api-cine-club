@@ -3,11 +3,17 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreScreeningRequest;
+use App\Http\Requests\UpdateScreeningRequest;
 use App\Http\Resources\ScreeningResource;
 use App\Models\Screening;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 
 class ScreeningController extends Controller
 {
@@ -31,9 +37,19 @@ class ScreeningController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(StoreScreeningRequest $request): JsonResponse
     {
-        //
+        $screening = $request->user()->screenings()->create([
+            ...$request->safe()->except(['tags']),
+            'slug' => Str::slug($request->validated('title')).'-'.Str::random(5),
+        ]);
+
+        $screening->tags()->sync($request->validated('tags', []));
+        $screening->load(['user', 'genre', 'tags']);
+
+        return (new ScreeningResource($screening))
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**
@@ -49,16 +65,34 @@ class ScreeningController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Screening $screening)
+    public function update(UpdateScreeningRequest $request, Screening $screening): ScreeningResource
     {
-        //
+        $data = $request->safe()->except(['tags', 'slug']);
+
+        if (array_key_exists('title', $data)) {
+            $data['slug'] = Str::slug($data['title']).'-'.Str::random(5);
+        }
+
+        $screening->update($data);
+
+        if ($request->has('tags')) {
+            $screening->tags()->sync($request->validated('tags', []));
+        }
+
+        $screening->load(['user', 'genre', 'tags']);
+
+        return new ScreeningResource($screening);
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Screening $screening)
+    public function destroy(Screening $screening): Response
     {
-        //
+        Gate::authorize('delete', $screening);
+
+        $screening->delete();
+
+        return response()->noContent();
     }
 }
