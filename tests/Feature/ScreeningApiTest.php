@@ -151,3 +151,37 @@ test('login issues a token and owner can delete their screening', function (): v
 
     $this->assertDatabaseMissing('screenings', ['id' => $screening->id]);
 });
+
+test('POST /api/register creates a user, returns 201 with token, and rejects duplicate email', function (): void {
+    $response = $this->postJson('/api/register', [
+        'name' => 'Charlie',
+        'email' => 'charlie@cineclub.test',
+        'password' => 'secret123',
+        'password_confirmation' => 'secret123',
+    ]);
+
+    $response->assertCreated()
+        ->assertJsonStructure([
+            'token',
+            'user' => ['id', 'name', 'email'],
+        ])
+        ->assertJsonPath('user.name', 'Charlie')
+        ->assertJsonPath('user.email', 'charlie@cineclub.test');
+
+    expect($response->json('token'))->toBeString()->not->toBeEmpty();
+
+    $this->assertDatabaseHas('users', [
+        'name' => 'Charlie',
+        'email' => 'charlie@cineclub.test',
+    ]);
+
+    $this->postJson('/api/register', [
+        'name' => 'Charlie Duplicate',
+        'email' => 'charlie@cineclub.test',
+        'password' => 'secret123',
+        'password_confirmation' => 'secret123',
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['email'])
+        ->assertJsonPath('errors.email.0', 'Cette adresse e-mail est déjà utilisée.');
+});
